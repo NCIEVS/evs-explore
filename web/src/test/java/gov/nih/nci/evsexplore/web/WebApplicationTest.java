@@ -89,7 +89,7 @@ class WebApplicationTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/welcome", "/search/ncit", "/concept/ncit/C123.4"})
+  @ValueSource(strings = {"/welcome", "/search/ncit", "/hierarchy/ncit/C3224", "/concept/ncit/C123.4"})
   void angularDeepLinksServeIndex(String path) throws Exception {
     var index = client.send(request("/index.html").GET().build(), HttpResponse.BodyHandlers.ofString());
     var response = client.send(request(path).GET().build(), HttpResponse.BodyHandlers.ofString());

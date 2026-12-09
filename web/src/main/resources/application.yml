@@ -12,10 +12,6 @@ spring:
     # jmx
     jmx:
         enabled: false
-    # path matching
-    mvc:
-      pathmatch:
-        matching-strategy: ant_path_matcher
 
 #
 # Server Properties
