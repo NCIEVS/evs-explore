@@ -46,12 +46,9 @@ public class StaticResourcesConfiguration implements WebMvcConfigurer {
     // This view controller is the key to solving your problem.
     // It is a clean way to tell Spring to forward any path that doesn't
     // match a static resource or an API endpoint to the index.html file.
-    registry.addViewController("/{path:[^\\.]*}").setViewName("forward:/index.html");
-
-    // Add a second view controller to catch any multi-level paths that do not contain a period.
-    registry
-        .addViewController("/{path:[^\\.]*}/**/{path2:[^\\.]*}")
-        .setViewName("forward:/index.html");
+    // Matches single- and multi-level paths whose last segment has no period (i.e. not a file).
+    // PathPatternParser only allows ** at the start or end of a pattern.
+    registry.addViewController("/**/{path:[^\\.]*}").setViewName("forward:/index.html");
     // Add explicit mapping for concept routes that may contain dots
     registry.addViewController("/concept/**").setViewName("forward:/index.html");
   }

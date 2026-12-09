@@ -12,10 +12,6 @@ spring:
     # jmx
     jmx:
         enabled: false
-    # path matching
-    mvc:
-      pathmatch:
-        matching-strategy: ant_path_matcher
 
 #
 # Server Properties
@@ -28,15 +24,6 @@ server:
     port: ${NCI_EVSEXPLORE_SERVER_PORT:4200}
     servlet:
        context-path: ${NCI_EVSEXPLORE_CONTEXT_PATH:/evsexplore}
-
-#
-# Management Properties
-#
-management:
-  endpoints:
-    web:
-      exposure:
-        include: heapdump,liquibase,loggers,prometheus,threaddump,info,metrics,health,hystrix.stream
 
 #
 # Logging Properties

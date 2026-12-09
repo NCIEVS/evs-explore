@@ -25,8 +25,6 @@ DOCKER                  ?= docker
 WEB_GRADLEW             := ./gradlew
 endif
 
-DOCKER_IMG              := $(shell $(DOCKER) image inspect "$(DOCKER_IMAGE)" --format "{{.Id}}" 2>/dev/null)
-
 .PHONY: build
 
 # consider also "docker save..." and "docker load..." to avoid registry.
@@ -51,22 +49,21 @@ run:
 
 # Build a Linux deployment image of the web module (uses the committed frontend in web/src/main/resources/static).
 docker:
+	@$(DOCKER) image inspect "$(DOCKER_IMAGE)" > /dev/null 2>&1 && $(DOCKER) rmi -f "$(DOCKER_IMAGE)" || true
+	$(DOCKER) build --platform linux/amd64 --no-cache-filter=gradle-build --file web/Dockerfile --tag "$(DOCKER_IMAGE)" web
 
-# Remove prior docker image if it is built
-ifdef DOCKER_IMG
-	$(DOCKER) rmi -f $(DOCKER_IMG)
-else
-	@echo No docker image to remove
-endif
-	$(DOCKER) build --platform linux/amd64 --no-cache-filter=web-build --file web/Dockerfile --tag "$(DOCKER_IMAGE)" .
-
-# Report all HIGH and CRITICAL image vulnerabilities with their installed and fixed versions.
-# The complete HTML report is written to report.html.
+# Scan the image: prints HIGH and CRITICAL findings and writes the full HTML report to report-docker.html.
+# Fails if HIGH or CRITICAL vulnerabilities are found (.trivyignore applies) or if the scan could not run.
 scandocker:
-	$(DOCKER) save -o scan.tar $(DOCKER_IMAGE)
-	trivy image --input scan.tar $(DOCKER_IMAGE) --format template -o report.html --template "@config/trivy/html.tpl"
-	egrep "CRITICAL|HIGH" report.html
-	/bin/rm -f scan.tar
+	@/bin/rm -f report-docker.html; \
+	trap '/bin/rm -f scan.tar' EXIT; \
+	$(DOCKER) save -o scan.tar "$(DOCKER_IMAGE)" || { echo "FAILED: could not export $(DOCKER_IMAGE) - run make docker first"; exit 1; }; \
+	trivy image --input scan.tar --scanners vuln --format template -o report-docker.html --template "@config/trivy/html.tpl" || { echo "FAILED: image scan could not run"; exit 1; }; \
+	trivy image --input scan.tar --scanners vuln --severity HIGH,CRITICAL --exit-code 2 --format table; rc=$$?; \
+	if [ $$rc -eq 2 ]; then echo "FAILED: HIGH or CRITICAL vulnerabilities found - see report-docker.html"; \
+	elif [ $$rc -ne 0 ]; then echo "FAILED: image scan could not run"; \
+	else echo "PASSED: no HIGH or CRITICAL vulnerabilities found"; fi; \
+	exit $$rc
 
 # Run against EVSRESTAPI exposed on the Docker host. EVSRESTAPI, Jena, and OpenSearch must be running.
 rundocker:
